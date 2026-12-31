@@ -222,6 +222,8 @@ check-san: $(RHN_HDRS)
 		-o "$(BDIR)/san/bench_san" -lm
 	"./$(BDIR)/san/bench_san" --verify-only
 
+AARCH64_CLANG_FLAGS ?= $(if $(wildcard /usr/aarch64-linux-gnu/include),-isystem /usr/aarch64-linux-gnu/include,)
+
 aarch64-audit:
 	@mkdir -p build/aarch64/rhenium build/aarch64/clang build/aarch64/ifaces
 	"$(RHENIUMC)" -O2 --no-abort-alloc --verify-translation --target aarch64-linux-gnu \
@@ -237,7 +239,7 @@ aarch64-audit:
 			"rhenium/$$m.rhn" || exit 1; \
 	done
 	@for m in x8_block_callee x8_block_driver $(SINGLE_C_MODS); do \
-		"$(CLANG)" -std=c11 -O2 -fPIC -fno-lto --target=aarch64-linux-gnu \
+		"$(CLANG)" -std=c11 -O2 -fPIC -fno-lto --target=aarch64-linux-gnu $(AARCH64_CLANG_FLAGS) \
 			-DKERNEL_SYM_PREFIX=c_clang_ -c "c/$$m.c" -o "build/aarch64/clang/$$m.o" || exit 1; \
 	done
 	python3 audit_experiments.py --aarch64 build/aarch64
