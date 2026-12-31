@@ -1,0 +1,13 @@
+//! Architecture-dependent norm24 (u32 -> f32) with verified 24-bit refinement.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+module bench.norm24_f32;
+
+pub type Sample24 = u32 where 0..=16777215;
+
+export c void rhn_norm24_f32(noalias const Sample24[] a, noalias float32[] dst, float32 scale)
+requires a.len <= dst.len
+{
+    for (usize i = 0; i < a.len; i += 1) {
+        dst[i] = float32(a[i]) * scale;
+    }
+}

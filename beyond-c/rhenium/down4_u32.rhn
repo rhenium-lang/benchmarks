@@ -1,0 +1,31 @@
+//! Verified 4x4 pitched grayscale area downsampler with natural u32 API.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+module bench.down4_u32;
+
+export c void rhn_down4_u32(
+    noalias const u8[] s,
+    noalias u8[] d,
+    u32 base,
+    u32 pitch,
+    u32 width
+)
+requires width <= u32.max / 4
+requires pitch >= 4 * width
+requires pitch <= u32.max / 4
+requires base <= u32.max - 4 * pitch
+requires usize(base + 4 * pitch) <= s.len
+requires usize(width) <= d.len
+{
+    for (u32 x = 0; x < width; x += 1) {
+        const u32 sum =
+            u32(s[base + 4 * x]) + u32(s[base + 4 * x + 1])
+            + u32(s[base + 4 * x + 2]) + u32(s[base + 4 * x + 3])
+            + u32(s[base + pitch + 4 * x]) + u32(s[base + pitch + 4 * x + 1])
+            + u32(s[base + pitch + 4 * x + 2]) + u32(s[base + pitch + 4 * x + 3])
+            + u32(s[base + 2 * pitch + 4 * x]) + u32(s[base + 2 * pitch + 4 * x + 1])
+            + u32(s[base + 2 * pitch + 4 * x + 2]) + u32(s[base + 2 * pitch + 4 * x + 3])
+            + u32(s[base + 3 * pitch + 4 * x]) + u32(s[base + 3 * pitch + 4 * x + 1])
+            + u32(s[base + 3 * pitch + 4 * x + 2]) + u32(s[base + 3 * pitch + 4 * x + 3]);
+        d[x] = u8((sum + 8) >> 4);
+    }
+}

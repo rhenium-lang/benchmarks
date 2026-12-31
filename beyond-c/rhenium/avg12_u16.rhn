@@ -1,0 +1,18 @@
+//! Honest pavgw regression control: 12-bit average (a[i] + b[i] + 1) >> 1.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+module bench.avg12_u16;
+
+pub type Pixel12 = u16 where 0..=4095;
+
+export c void rhn_avg12_u16(
+    noalias const Pixel12[] a,
+    noalias const Pixel12[] b,
+    noalias u16[] dst
+)
+requires a.len <= b.len
+requires a.len <= dst.len
+{
+    for (usize i = 0; i < a.len; i += 1) {
+        dst[i] = u16((u32(a[i]) + u32(b[i]) + 1) >> 1);
+    }
+}

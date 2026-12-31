@@ -1,0 +1,46 @@
+//! Separate-TU 8x8 block average kernel verified via .rhi contract (zero runtime checks).
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+module bench.x8_block_ops;
+
+inline void avg_row8(
+    noalias u8[] dst,
+    usize drow,
+    noalias const u8[] a,
+    usize arow,
+    noalias const u8[] b,
+    usize brow
+)
+requires drow <= 524288 && drow + 8 <= dst.len
+requires arow <= 524288 && arow + 8 <= a.len
+requires brow <= 524288 && brow + 8 <= b.len
+{
+    for (usize x = 0; x < 8; x += 1)
+    invariant x <= 8 {
+        dst[drow + x] = u8((u32(a[arow + x]) + u32(b[brow + x]) + 1) >> 1);
+    }
+}
+
+pub void x8_block_avg(
+    noalias u8[] dst,
+    usize dst_stride,
+    noalias const u8[] a,
+    usize a_stride,
+    noalias const u8[] b,
+    usize b_stride
+)
+requires dst_stride >= 8 && dst_stride <= 65536
+requires a_stride >= 8 && a_stride <= 65536
+requires b_stride >= 8 && b_stride <= 65536
+requires dst.len >= 7 * dst_stride + 8
+requires a.len >= 7 * a_stride + 8
+requires b.len >= 7 * b_stride + 8
+{
+    avg_row8(dst, 0, a, 0, b, 0);
+    avg_row8(dst, dst_stride, a, a_stride, b, b_stride);
+    avg_row8(dst, 2 * dst_stride, a, 2 * a_stride, b, 2 * b_stride);
+    avg_row8(dst, 3 * dst_stride, a, 3 * a_stride, b, 3 * b_stride);
+    avg_row8(dst, 4 * dst_stride, a, 4 * a_stride, b, 4 * b_stride);
+    avg_row8(dst, 5 * dst_stride, a, 5 * a_stride, b, 5 * b_stride);
+    avg_row8(dst, 6 * dst_stride, a, 6 * a_stride, b, 6 * b_stride);
+    avg_row8(dst, 7 * dst_stride, a, 7 * a_stride, b, 7 * b_stride);
+}

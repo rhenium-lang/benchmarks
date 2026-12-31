@@ -1,0 +1,19 @@
+//! Verified 10-bit HDR sensor gain scaling: (a[i] * g[i] + 16) >> 5.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+module bench.hdr10_gain;
+
+pub type Pixel10 = u16 where 0..=1023;
+pub type Gain5 = u16 where 0..=31;
+
+export c void rhn_hdr10_gain(
+    noalias const Pixel10[] a,
+    noalias const Gain5[] g,
+    noalias u16[] dst
+)
+requires a.len <= g.len
+requires a.len <= dst.len
+{
+    for (usize i = 0; i < a.len; i += 1) {
+        dst[i] = u16((u32(a[i]) * u32(g[i]) + 16) >> 5);
+    }
+}

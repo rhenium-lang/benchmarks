@@ -1,0 +1,50 @@
+//! Separate-TU frame driver validating once at C boundary and calling .rhi callee with zero checks.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+module bench.x8_block_driver;
+
+import bench.x8_block_ops;
+
+export c bool rhn_x8_frame(
+    noalias u8[] dst,
+    noalias const u8[] a,
+    noalias const u8[] b,
+    usize bx_count,
+    usize by_count,
+    usize stride
+) {
+    if (bx_count == 0 || by_count == 0 || bx_count > 4096 || by_count > 4096 || stride > 65536) {
+        return false;
+    }
+    const usize row_bytes = bx_count * 8;
+    if (stride < row_bytes) {
+        return false;
+    }
+    const usize row_step = 8 * stride;
+    const usize needed = by_count * row_step;
+    if (dst.len < needed || a.len < needed || b.len < needed) {
+        return false;
+    }
+    usize row_off = 0;
+    while (row_off + row_step <= needed)
+    invariant row_off <= needed
+    decreases needed - row_off {
+        usize col_off = 0;
+        while (col_off + 8 <= row_bytes)
+        invariant col_off <= row_bytes
+        decreases row_bytes - col_off {
+            const usize off = row_off + col_off;
+            assert off + 7 * stride + 8 <= needed;
+            x8_block_ops.x8_block_avg(
+                dst[off..dst.len],
+                stride,
+                a[off..a.len],
+                stride,
+                b[off..b.len],
+                stride
+            );
+            col_off += 8;
+        }
+        row_off += row_step;
+    }
+    return true;
+}

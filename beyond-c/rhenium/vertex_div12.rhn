@@ -1,0 +1,23 @@
+//! Verified vertex byte-offset -> index normalization (12-byte packed vec3 vertices).
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+module bench.vertex_div12;
+
+pub type ByteOffset = u32 where self % 12 == 0;
+
+export c void rhn_vertex_div12(noalias const ByteOffset[] offsets, noalias u32[] indices)
+requires offsets.len <= indices.len
+{
+    for (usize i = 0; i < offsets.len; i += 1) {
+        indices[i] = offsets[i] / 12;
+    }
+}
+
+/// Honest boundary-validation cost control: checks every raw u32 element is a multiple of 12.
+export c bool rhn_vertex_validate_raw(noalias const u32[] raw) {
+    for (usize i = 0; i < raw.len; i += 1) {
+        if (raw[i] % 12 != 0) {
+            return false;
+        }
+    }
+    return true;
+}

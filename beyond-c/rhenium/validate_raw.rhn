@@ -1,0 +1,32 @@
+//! Honest raw-input boundary validation cost controls for all refinement kernels.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+module bench.validate_raw;
+
+export c bool rhn_weekly_validate_raw(noalias const u16[] raw) {
+    for (usize i = 0; i < raw.len; i += 1) {
+        if (raw[i] > 4095) {
+            return false;
+        }
+    }
+    return true;
+}
+
+export c bool rhn_hdr10_validate_raw(noalias const u16[] a, noalias const u16[] g)
+requires a.len <= g.len
+{
+    for (usize i = 0; i < a.len; i += 1) {
+        if (a[i] > 1023 || g[i] > 31) {
+            return false;
+        }
+    }
+    return true;
+}
+
+export c bool rhn_norm24_validate_raw(noalias const u32[] raw) {
+    for (usize i = 0; i < raw.len; i += 1) {
+        if (raw[i] > 16777215) {
+            return false;
+        }
+    }
+    return true;
+}

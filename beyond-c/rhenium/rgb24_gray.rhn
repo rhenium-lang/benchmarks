@@ -1,0 +1,32 @@
+//! Verified RGB24 -> grayscale ROI with natural u32 step-3 loop.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+module bench.rgb24_gray;
+
+export c void rhn_rgb24_gray(
+    noalias const u8[] s,
+    noalias u8[] d,
+    u32 base,
+    u32 pixels
+)
+requires pixels <= u32.max / 3
+requires base <= u32.max - 3 * pixels
+requires usize(base + 3 * pixels) <= s.len
+requires usize(pixels) <= d.len
+{
+    const u32 end = base + 3 * pixels;
+    u32 y = 0;
+    for (u32 j = base; j < end; j += 3)
+    invariant y <= pixels
+    invariant j == base + 3 * y {
+        assert y < pixels;
+        assert y + 1 <= pixels;
+        assert j + 3 <= end;
+        const u32 t =
+            77 * u32(s[usize(j)])
+            + 150 * u32(s[usize(j + 1)])
+            + 29 * u32(s[usize(j + 2)])
+            + 128;
+        d[usize(y)] = u8(t >> 8);
+        y += 1;
+    }
+}

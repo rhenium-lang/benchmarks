@@ -1,0 +1,14 @@
+//! Verified weekly cohort histogram over bounded age data (0..=4095 days).
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+module bench.weekly_hist;
+
+pub type Age = u16 where 0..=4095;
+
+export c void rhn_weekly_hist(noalias const Age[] age, noalias u32[] hist)
+requires hist.len >= 586
+{
+    for (usize i = 0; i < age.len; i += 1) {
+        const usize b = usize(age[i] / 7);
+        wrapping { hist[b] += 1; }
+    }
+}
