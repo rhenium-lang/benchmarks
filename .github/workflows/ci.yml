@@ -31,7 +31,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             ca-certificates make python3 binutils gcc \
-            llvm-20 llvm-20-dev libllvm20 clang-20 lld-20 \
+            llvm-20 llvm-20-dev libllvm20 clang-20 lld-20 libclang-rt-20-dev \
             zlib1g-dev
           echo "LLVM_LIBDIR=$(llvm-config-20 --libdir)" >> "$GITHUB_ENV"
           echo "RHENIUM_CC=clang-20" >> "$GITHUB_ENV"
