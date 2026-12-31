@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 .NOTPARALLEL:
-.PHONY: all compile verify check test check-san bench disasm-check aarch64-audit clean help
+.PHONY: all compile verify check test check-san bench bench-codecs check-codecs disasm-check aarch64-audit clean help
 
 RHENIUM_ROOT ?=
 ifneq ($(strip $(RHENIUM_ROOT)),)
@@ -61,6 +61,30 @@ ifdef LLVM_LIB
 BEYOND_C_MAKE_VARS += LLVM_LIB="$(LLVM_LIB)"
 endif
 
+LIBS_DIR    ?=
+RIVALS_DIR  ?=
+CORPORA_DIR ?=
+
+CODECS_MAKE_VARS := RHENIUMC="$(RHENIUMC)" RHENIUM_VERIFY_CERT="$(RHENIUM_VERIFY_CERT)" CPU="$(CPU)"
+ifdef CLANG
+CODECS_MAKE_VARS += CLANG="$(CLANG)"
+endif
+ifdef LIBS_DIR
+ifneq ($(strip $(LIBS_DIR)),)
+CODECS_MAKE_VARS += LIBS_DIR="$(abspath $(LIBS_DIR))"
+endif
+endif
+ifdef RIVALS_DIR
+ifneq ($(strip $(RIVALS_DIR)),)
+CODECS_MAKE_VARS += RIVALS_DIR="$(abspath $(RIVALS_DIR))"
+endif
+endif
+ifdef CORPORA_DIR
+ifneq ($(strip $(CORPORA_DIR)),)
+CODECS_MAKE_VARS += CORPORA_DIR="$(abspath $(CORPORA_DIR))"
+endif
+endif
+
 all: compile
 
 compile:
@@ -90,9 +114,16 @@ bench:
 	$(MAKE) -C zlib-scalar bench $(ZLIB_MAKE_VARS)
 	$(MAKE) -C beyond-c bench $(BEYOND_C_MAKE_VARS)
 
+check-codecs:
+	$(MAKE) -C codecs check $(CODECS_MAKE_VARS)
+
+bench-codecs:
+	$(MAKE) -C codecs bench $(CODECS_MAKE_VARS)
+
 clean:
 	$(MAKE) -C zlib-scalar clean
 	$(MAKE) -C beyond-c clean
+	$(MAKE) -C codecs clean
 
 help:
 	@echo "rhenium-lang/benchmarks targets:"

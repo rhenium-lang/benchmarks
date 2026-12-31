@@ -108,3 +108,11 @@ jobs:
             RHENIUM_ROOT="$PWD/_rhenium" \
             CLANG=clang-20 \
             LLVM_OBJDUMP=llvm-objdump-20
+
+      - name: Smoke-check codecs benchmark harness (manifest, scripts, and Makefile)
+        run: |
+          python3 -m py_compile codecs/audit_codecs.py
+          python3 codecs/audit_codecs.py --help >/dev/null
+          python3 -c 'import json; m = json.load(open("codecs/manifest.json")); assert len(m["expected_modules"]) == 7 and len(m["corpora_sha256"]) == 16'
+          bash -n codecs/build_rivals.sh
+          make -C codecs help CLANG=clang-20 >/dev/null

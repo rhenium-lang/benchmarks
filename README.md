@@ -12,6 +12,7 @@ Looking for production SIMD-accelerated libraries (`zlib` + `png` with runtime A
 | --- | --- | --- | --- |
 | [`beyond-c/`](beyond-c/README.md) | Paired proof-driven codegen kernels (`!range`, `udiv exact`, proved non-wrapping `u32` `nuw`, cross-module `.rhi` contracts) vs. idiomatic Clang `-O2`, tuned C/C++20 enums, GCC, LTO, and A/A controls across `x86-64`, `x86-64-v3`, and `skylake-avx512` | 10 modules verified (9/10 `--minimal-tcb`, `rgb24_gray` default verifier) | **Bit-exact** across 17 edge sizes (`0..1025`) & block grids |
 | [`zlib-scalar/`](zlib-scalar/README.md) | Pure-scalar bitstream-compatible port of `zlib 1.2.11` (`deflate.c`, `trees.c`, `adler32.c`), scalar slice-by-8 CRC-32, and pure-scalar RFC 1950/1951 inflate vs. C `zlib` (zero explicit SIMD or CPU dispatch) | 3 modules verified (2,900 obligations) | **L0..9 + 12/12 SHA-256 byte-exact** (4 synthetic corpora × L1/L6/L9) |
+| [`codecs/`](codecs/README.md) | Macro codec benchmarks (`decimal.f64`, `lz4`, `zlib` v2, `json.pull`) vs. same-LLVM `-O3` C/C++ rivals (`fast_float`, `liblz4`, `libdeflate`, `simdjson`, reusable `zlib`) across `x86-64-v3` and `x86-64` | 7 modules verified `--minimal-tcb` (6,302 obligations, `domain_step=0`) | **Mandatory FIPS 180-4 SHA-256** (IEEE-754 bits, Silesia-12 round-trips, ordered JSON events, 7-field GeoJSON bbox) |
 
 ---
 
