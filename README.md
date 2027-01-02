@@ -69,11 +69,11 @@ Against installed system `libz.so.1.2.11` (`zlib-1.2.11-41.el9.x86_64`, Build ID
 ## Reproducing
 
 ```bash
-# Verify both suites: compile, verify all .rhcert v5 certificates (incl. --minimal-tcb on beyond-c),
+# Verify suites: compile, verify .rhcert v5 certificates (incl. --minimal-tcb on beyond-c),
 # run fail-closed disasm-check + backend/ASM/alignment audits + bit-exact parity + ASan/UBSan:
 make check
 
-# Run both full benchmarks:
+# Run full benchmarks (see codecs/README.md for the external-rivals codecs suite):
 make bench
 
 # Run beyond-c across all three x86 target levels + AArch64 disassembly audit:
@@ -103,4 +103,4 @@ Pin benchmark runs to a single logical core with `taskset -c 0 ...` to minimize 
 
 ## License & Attribution
 
-Original code and benchmark harnesses are dual-licensed under Apache-2.0 OR MIT ([LICENSE-APACHE](LICENSE-APACHE), [LICENSE-MIT](LICENSE-MIT)). The `zlib 1.2.11`-derived scalar modules in `zlib-scalar/` retain the verbatim upstream zlib copyright and altered-source notice; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Original code and benchmark harnesses are dual-licensed under Apache-2.0 OR MIT ([LICENSE-APACHE](LICENSE-APACHE), [LICENSE-MIT](LICENSE-MIT)). The scalar modules in `zlib-scalar/` retain the upstream `zlib` and `libdeflate` copyright and license notices; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

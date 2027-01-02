@@ -125,4 +125,8 @@ These results compare two concrete implementations on deterministic synthetic wo
 4. **Compiler, zlib version & linkage:** Default `make bench` links dynamically against the host's installed `libz`, while Rhenium links statically via LLVM. Pass `ZLIB_SRC=/path/to/zlib CC=clang` to build C `zlib` statically with the exact same Clang backend and flags (as in the Clang 21 table above).
 5. **Adler-32:** Both implementations execute the scalar `DO16` / `NMAX=5552` loop (`u64` accumulators in Rhenium vs. `unsigned long` in C `zlib`), reaching `0.99×` runtime (`1.01×` throughput) when compiled with identical Clang 21 `-O2 -march=x86-64`.
 6. **CRC-32:** Rhenium uses scalar slice-by-8 (8 KiB table); C `zlib 1.2.11` uses scalar slice-by-4 (4 KiB active table on LE), while `zlib 1.3.x` uses 5-way braided CRC-32 (`2.14×` runtime / `0.47×` throughput vs. Rhenium). All variants are pure scalar.
-7. **Inflate:** `zlib_inflate_scalar.rhn` is a pure-scalar RFC 1950/1951 decoder using an 11-bit primary Huffman LUT, 64-bit refill, and 8-byte overrun copies—not a 1:1 translation of `zlib`'s streaming 9-bit 2-level `inffast.c`.
+7. **Inflate:** `zlib_inflate_scalar.rhn` is a pure-scalar variant of `rhenium-lang/libs/zlib/zlib_inflate.rhn`, using an 11-bit primary Huffman LUT, 64-bit refill, and 8-byte overrun copies (whereas C `zlib` uses a streaming 9-bit 2-level table in `inffast.c`).
+
+## License & Attribution
+
+Original Rhenium code and benchmark harnesses are dual-licensed under [Apache-2.0](../LICENSE-APACHE) or [MIT](../LICENSE-MIT), at your option. The scalar modules in `src/` retain the upstream `zlib` and `libdeflate` copyright and license notices in [`../THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
