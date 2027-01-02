@@ -20,7 +20,6 @@ AR                  ?= ar
 ZLIB_SRC            ?=
 NO_VECTORIZE        ?= 0
 CPU                 ?= x86-64
-REQUIRE_MINIMAL_TCB ?= 0
 
 ZLIB_SRC_ABS := $(if $(strip $(ZLIB_SRC)),$(abspath $(ZLIB_SRC)),)
 
@@ -32,7 +31,7 @@ ifdef CFLAGS
 ZLIB_MAKE_VARS += CFLAGS="$(CFLAGS)"
 endif
 
-BEYOND_C_MAKE_VARS := RHENIUMC="$(RHENIUMC)" RHENIUM_VERIFY_CERT="$(RHENIUM_VERIFY_CERT)" CPU="$(CPU)" REQUIRE_MINIMAL_TCB="$(REQUIRE_MINIMAL_TCB)"
+BEYOND_C_MAKE_VARS := RHENIUMC="$(RHENIUMC)" RHENIUM_VERIFY_CERT="$(RHENIUM_VERIFY_CERT)" CPU="$(CPU)"
 ifdef CLANG
 BEYOND_C_MAKE_VARS += CLANG="$(CLANG)"
 endif
@@ -128,7 +127,7 @@ clean:
 help:
 	@echo "rhenium-lang/benchmarks targets:"
 	@echo "  make compile       - Compile zlib-scalar and beyond-c suites"
-	@echo "  make verify        - Verify all .rhcert v5 certificates across both suites"
+	@echo "  make verify        - Verify all .rhcert proof certificates (domain_step=0) across both suites"
 	@echo "  make disasm-check  - Audit zlib-scalar objects for prohibited SIMD/CLMUL instructions"
 	@echo "  make check         - Run full zlib-scalar parity + beyond-c audit, parity, and ASan/UBSan checks"
 	@echo "  make test          - Alias for make check"

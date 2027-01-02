@@ -1,16 +1,18 @@
 {
   "schema_version": 3,
   "suite": "rhenium-lang/benchmarks/codecs",
-  "description": "SHA-256-gated macro codec benchmarks comparing zero-unsafe --minimal-tcb Rhenium libraries against C/C++ rivals compiled on the identical Clang/LLVM backend.",
+  "description": "SHA-256-gated macro codec benchmarks comparing statically verified, zero-unsafe Rhenium libraries against same-LLVM static C/C++ rivals (plus dynamically linked system zlib and glibc strtod).",
   "compiler": {
+    "rhenium_commit": "5037ee9fd8d285afea90ee51d8d8800821a51f30",
+    "libs_commit": "da69621c06677dc310ca2b2c71887fa2502a77c1",
     "clang": "clang version 21.1.3 (CentOS 21.1.3-1.el9)",
-    "libllvm": "/lib64/libLLVM.so.21.1",
-    "rhenium_flags": "-O3 --no-abort-alloc --minimal-tcb --verify-translation --mcpu=<CPU>",
+    "libllvm": "/usr/lib64/libLLVM.so.21.1",
+    "rhenium_flags": "-O3 --no-abort-alloc --verify-translation --mcpu=<CPU>",
     "rival_c_flags": "-O3 -march=<CPU> -mtune=generic -fPIC -fno-lto -DNDEBUG",
     "rival_cxx_flags": "-std=c++17 -O3 -march=<CPU> -mtune=generic -fPIC -fno-lto -DNDEBUG",
     "function_alignment": "LLVM 21.1 default alignment on both Rhenium and C/C++ rivals (verified from linked symbol table)",
     "targets": ["x86-64-v3", "x86-64"],
-    "runtime_dispatch_note": "x86-64 is a compile-time ISA baseline, not a runtime ISA ceiling: libdeflate, simdjson, and Rhenium zlib.checksum perform runtime CPU feature dispatch (e.g. AVX2/PCLMUL) on capable hosts. Active runtime implementations are recorded in each run manifest."
+    "runtime_dispatch_note": "x86-64 is a compile-time ISA baseline, not a runtime ISA ceiling: simdjson records its selected runtime implementation (e.g. haswell) in each run manifest, while libdeflate and Rhenium zlib.checksum have runtime CPU feature dispatch enabled (selected kernels are not recorded)."
   },
   "expected_modules": [
     "decimal_f64",
@@ -69,7 +71,7 @@
     "controls": [
       "Clang A/A duplicate control (byte-exact .text check, 4 distributed checkpoints)",
       "explicit compressed-size % delta on compression workloads",
-      "standalone rhenium-verify-cert --minimal-tcb (0 DomainStep)",
+      "standalone rhenium-verify-cert kernel-only verification (domain_step=0)",
       "verified rival build_manifest.json with zero -O2 overrides and full TU command inventory"
     ]
   },

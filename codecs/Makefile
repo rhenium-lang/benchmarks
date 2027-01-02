@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Reproducible SHA-256-Gated Macro Codec Benchmark Harness
-# Compares verified zero-unsafe --minimal-tcb Rhenium codecs against C/C++ rivals
+# Compares statically verified, zero-unsafe Rhenium codecs against C/C++ rivals
 # compiled on the exact same Clang/LLVM backend (`-O3 -march=$(CPU) -mtune=generic`).
 .DELETE_ON_ERROR:
 .PHONY: all compile certificates audit check test bench rivals clean help
@@ -59,7 +59,7 @@ BDIR      := build/$(CPU)
 IFACE_DIR := $(BDIR)/ifaces
 
 PROOF_CACHE_FLAG := $(if $(strip $(PROOF_CACHE_DIR)),--proof-cache-dir=$(PROOF_CACHE_DIR),)
-RFLAGS   := -O3 --no-abort-alloc --minimal-tcb --verify-translation --target $(TRIPLE) $(R_TARGET) $(PROOF_CACHE_FLAG)
+RFLAGS   := -O3 --no-abort-alloc --verify-translation --target $(TRIPLE) $(R_TARGET) $(PROOF_CACHE_FLAG)
 CXXFLAGS := -std=c++17 -O3 -fPIC -fno-lto -DNDEBUG -Wall -Wextra $(C_TARGET)
 
 RHN_OBJS := \
@@ -225,8 +225,18 @@ $(BENCH_BIN): bench_codecs.cpp $(RHN_OBJS) $(AA_OBJS) $(RHN_HDRS) $(RIVAL_DEPS) 
 
 certificates: $(RHN_CERTS)
 	@for c in $(RHN_CERTS); do \
-		echo "Verifying $$c (--minimal-tcb)..."; \
-		"$(RHENIUM_VERIFY_CERT)" --minimal-tcb "$$c" || exit 1; \
+		echo "Verifying $$c..."; \
+		out="$$("$(RHENIUM_VERIFY_CERT)" "$$c")" || exit 1; \
+		printf '%s\n' "$$out"; \
+		printf '%s\n' "$$out" | awk ' \
+			/^status: / { st++; if ($$0 == "status: VERIFIED (kernel-only, 0 prover-trusted steps)") ok_st++ } \
+			/^obligations: / { ob++; if ($$0 ~ /^obligations: [0-9]+ \(elementary=[0-9]+ \[[^]]*\], domain_step=0\)$$/) { \
+				s = $$0; sub(/^obligations: /, "", s); n1 = s + 0; \
+				sub(/^[0-9]+ \(elementary=/, "", s); n2 = s + 0; \
+				if (n1 == n2) ok_ob++; \
+			} } \
+			END { exit !(st == 1 && ok_st == 1 && ob == 1 && ok_ob == 1) }' \
+			|| { echo "ERROR: $$c failed strict kernel-only certificate check" >&2; exit 1; }; \
 	done
 
 AUDIT_ARGS := --cpu="$(CPU)" --blocks="$(BLOCKS)" --manifest-in="manifest.json" \
@@ -255,7 +265,7 @@ clean:
 help:
 	@echo "benchmarks/codecs targets:"
 	@echo "  make rivals - Build all static rivals with verified -O3 flags into RIVALS_DIR/build/CPU"
-	@echo "  make check  - Build, verify 7 --minimal-tcb certs, audit IR/ASM/libLLVM/rivals/A-A, verify SHA-256 parity"
+	@echo "  make check  - Build, verify 7 kernel-only .rhcert certs, audit IR/ASM/libLLVM/rivals/A-A, verify SHA-256 parity"
 	@echo "  make bench  - Run check + pinned counterbalanced ABBA benchmark + paired whole-block bootstrap 95% CIs"
 	@echo "  make clean  - Remove build artifacts"
 	@echo "Overrides: CPU=x86-64-v3|x86-64 BLOCKS=8 STRICT=1 TASKSET='taskset -c 10' LIBS_DIR=... RIVALS_DIR=... CORPORA_DIR=... RHENIUM_ROOT=... PROOF_CACHE_DIR=..."

@@ -76,11 +76,10 @@ jobs:
             CC=clang-20 \
             AR=llvm-ar-20
 
-      - name: Verify beyond-c x86-64 (10 certs, 9/10 --minimal-tcb, backend/ASM audit, bit-exact + ASan/UBSan)
+      - name: Verify beyond-c x86-64 (10 verified .rhcert certs, backend/ASM audit, bit-exact + ASan/UBSan)
         run: |
           make -C beyond-c check check-san \
             RHENIUM_ROOT="$PWD/_rhenium" \
-            REQUIRE_MINIMAL_TCB=1 \
             CPU=x86-64 \
             CLANG=clang-20 \
             CLANGXX=clang++-20 \
@@ -93,7 +92,6 @@ jobs:
         run: |
           make -C beyond-c check \
             RHENIUM_ROOT="$PWD/_rhenium" \
-            REQUIRE_MINIMAL_TCB=1 \
             CPU=x86-64-v3 \
             CLANG=clang-20 \
             CLANGXX=clang++-20 \

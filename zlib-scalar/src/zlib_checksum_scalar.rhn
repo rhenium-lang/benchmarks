@@ -344,42 +344,36 @@ ensures s1 < 65521
 ensures s2 < 65521
 {
     const usize n = blk.len;
+    u64 a = s1;
+    u64 b = s2;
     usize j = 0;
     while (j + 16 <= n)
     invariant j <= n
-    invariant s1 <= 65520 + u64(j) * 255
-    invariant s2 <= 65520 + u64(j) * 1_500_000
+    invariant a <= 65520 + u64(j) * 255
+    invariant b <= 65520 + u64(j) * 1_500_000
     decreases n - j {
         assert j + 16 <= blk.len;
-        s1 += u64(blk[j]);      s2 += s1;
-        s1 += u64(blk[j + 1]);  s2 += s1;
-        s1 += u64(blk[j + 2]);  s2 += s1;
-        s1 += u64(blk[j + 3]);  s2 += s1;
-        s1 += u64(blk[j + 4]);  s2 += s1;
-        s1 += u64(blk[j + 5]);  s2 += s1;
-        s1 += u64(blk[j + 6]);  s2 += s1;
-        s1 += u64(blk[j + 7]);  s2 += s1;
-        s1 += u64(blk[j + 8]);  s2 += s1;
-        s1 += u64(blk[j + 9]);  s2 += s1;
-        s1 += u64(blk[j + 10]); s2 += s1;
-        s1 += u64(blk[j + 11]); s2 += s1;
-        s1 += u64(blk[j + 12]); s2 += s1;
-        s1 += u64(blk[j + 13]); s2 += s1;
-        s1 += u64(blk[j + 14]); s2 += s1;
-        s1 += u64(blk[j + 15]); s2 += s1;
+        for (usize k = 0; k < 16; k++)
+        invariant k <= 16
+        invariant a <= 65520 + u64(j + k) * 255
+        invariant b <= 65520 + u64(j + k) * 1_500_000
+        decreases 16 - k {
+            a += u64(blk[j + k]);
+            b += a;
+        }
         j += 16;
     }
     while (j < n)
     invariant j <= n
-    invariant s1 <= 65520 + u64(j) * 255
-    invariant s2 <= 65520 + u64(j) * 1_500_000
+    invariant a <= 65520 + u64(j) * 255
+    invariant b <= 65520 + u64(j) * 1_500_000
     decreases n - j {
-        s1 += u64(blk[j]);
-        s2 += s1;
+        a += u64(blk[j]);
+        b += a;
         j++;
     }
-    s1 = s1 % 65521;
-    s2 = s2 % 65521;
+    s1 = a % 65521;
+    s2 = b % 65521;
 }
 
 /// Pure scalar RFC 1950 Adler-32 update matching zlib 1.2.11 `DO16` / `NMAX=5552`.

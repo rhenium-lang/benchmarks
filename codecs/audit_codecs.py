@@ -370,7 +370,7 @@ def audit_build(
                 f"clang={clang_meth} clang++={clangxx_meth} rhenium={rhn_meth}"
             )
 
-    # 2. Verify exact 7 expected modules (cert + IR + object + header) with --minimal-tcb
+    # 2. Verify exact 7 expected modules (cert + IR + object + header) with default kernel-only verifier
     expected_mods = manifest_in.get("expected_modules", EXPECTED_MODULES)
     rhn_dir = os.path.join(bdir, "rhenium")
     if not os.path.isdir(rhn_dir):
@@ -383,6 +383,7 @@ def audit_build(
 
     total_obligations = 0
     total_domain_steps = 0
+    verified_modules = 0
     forbidden_syms = {"malloc", "calloc", "realloc", "free", "abort", "__rhn_abort", "__assert_fail"}
     forbidden_insns = re.compile(r"\b(ud2|int3)\b")
 
@@ -398,23 +399,38 @@ def audit_build(
 
         if os.path.exists(cpath):
             try:
-                out, _ = run_cmd([verify_cert, "--minimal-tcb", cpath])
-                m = re.search(r"obligations:\s*(\d+)\s*\(elementary=(\d+).*domain_step=(\d+)\)", out)
+                out, _ = run_cmd([verify_cert, cpath])
+                status_lines = [ln.strip() for ln in out.splitlines() if ln.strip().startswith("status:")]
+                ob_lines = [ln.strip() for ln in out.splitlines() if ln.strip().startswith("obligations:")]
+                status_ok = status_lines == ["status: VERIFIED (kernel-only, 0 prover-trusted steps)"]
+                mv = re.search(r"^certificate:\s+\S+\s+\(v(\d+),", out, re.M)
+                cert_ver = int(mv.group(1)) if mv else 0
+                m = (
+                    re.fullmatch(
+                        r"obligations:\s*(\d+)\s*\(elementary=(\d+)\s*\[[^\]]*\],\s*domain_step=(\d+)\)",
+                        ob_lines[0],
+                    )
+                    if len(ob_lines) == 1
+                    else None
+                )
                 if not m:
-                    errors.append(f"Could not parse certificate summary for {mod}: {out}")
+                    errors.append(f"Could not parse unique certificate summary for {mod}: {out}")
                 else:
                     ob, elem, dstep = int(m.group(1)), int(m.group(2)), int(m.group(3))
-                    ok = (dstep == 0 and ob == elem and "VERIFIED" in out)
+                    ok = (status_ok and dstep == 0 and ob == elem)
                     total_obligations += ob
                     total_domain_steps += dstep
+                    if ok:
+                        verified_modules += 1
                     report["certificates"][f"{mod}.rhcert"] = {
+                        "format_version": cert_ver,
                         "obligations": ob,
                         "elementary": elem,
                         "domain_step": dstep,
-                        "minimal_tcb_pass": ok,
+                        "kernel_only_pass": ok,
                     }
                     if not ok:
-                        errors.append(f"--minimal-tcb verification failed for {mod}: {out}")
+                        errors.append(f"Kernel-only certificate verification failed for {mod}: {out}")
             except RuntimeError as e:
                 errors.append(str(e))
 
@@ -437,8 +453,9 @@ def audit_build(
             if "llvm.trap" in ll or "llvm.ubsantrap" in ll:
                 errors.append(f"IR {llpath} contains llvm.trap / llvm.ubsantrap")
 
-    report["checks"]["minimal_tcb_total"] = {
-        "modules": len(expected_mods),
+    report["checks"]["kernel_only_certs"] = {
+        "modules": verified_modules,
+        "expected_modules": len(expected_mods),
         "total_obligations": total_obligations,
         "total_domain_steps": total_domain_steps,
     }
@@ -936,11 +953,11 @@ def main() -> int:
             f"  libLLVM identical (runtime LD_DEBUG x3): {ll['identical']} "
             f"({ll['rhenium_libllvm_runtime']}, sha256={ll['clang_sha256'][:16]}...)"
         )
-    tot = rep["checks"].get("minimal_tcb_total", {})
+    tot = rep["checks"].get("kernel_only_certs", {})
     print(
-        f"  --minimal-tcb certs: {tot.get('modules', 0)}/7 modules, "
+        f"  Kernel-only .rhcert certs: {tot.get('modules', 0)}/7 modules, "
         f"{tot.get('total_obligations', 0)} elementary obligations, "
-        f"{tot.get('total_domain_steps', 0)} domain_steps"
+        f"domain_step={tot.get('total_domain_steps', 0)}"
     )
     print(f"  Clang A/A .text identical: {rep['checks'].get('clang_aa_text_identical', False)}")
     if "rivals_provenance" in rep["checks"]:

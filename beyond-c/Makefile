@@ -34,7 +34,6 @@ export LLVM_OBJDUMP
 
 TRIPLE := $(shell $(CLANG) -print-effective-triple)
 CPU    ?= x86-64
-REQUIRE_MINIMAL_TCB ?= 0
 
 ifeq ($(CPU),x86-64)
   C_TARGET := -march=x86-64 -mtune=generic
@@ -52,19 +51,11 @@ endif
 BDIR      := build/$(CPU)
 IFACE_DIR := $(BDIR)/ifaces
 
-ifeq ($(filter clean help,$(MAKECMDGOALS)),)
-  HAS_MINIMAL_TCB := $(shell "$(RHENIUMC)" --help 2>&1 | grep -q -- '--minimal-tcb' && echo 1 || echo 0)
-else
-  HAS_MINIMAL_TCB := 0
-endif
-
 CFLAGS_COMMON    := -std=c11 -O2 -fPIC -fno-lto -falign-functions=64 -Wall -Wextra -Werror $(C_TARGET)
 RFLAGS_COMMON    := -O2 --no-abort-alloc --verify-translation --target $(TRIPLE) $(R_TARGET)
-RFLAGS_MIN_TCB   := $(RFLAGS_COMMON) $(if $(filter 1,$(HAS_MINIMAL_TCB)),--minimal-tcb,)
 
 SINGLE_C_MODS    := vertex_div12 hdr10_gain weekly_hist down4_u32 rgb24_gray norm24_avg12
-MINIMAL_TCB_MODS := vertex_div12 hdr10_gain weekly_hist down4_u32 norm24_f32 avg12_u16 validate_raw
-SINGLE_R_MODS    := $(MINIMAL_TCB_MODS) rgb24_gray
+SINGLE_R_MODS    := vertex_div12 hdr10_gain weekly_hist down4_u32 norm24_f32 avg12_u16 validate_raw rgb24_gray
 
 RHN_OBJS  := $(BDIR)/rhenium/x8_block_ops.o $(BDIR)/rhenium/x8_block_driver.o \
              $(patsubst %,$(BDIR)/rhenium/%.o,$(SINGLE_R_MODS))
@@ -96,9 +87,9 @@ all: $(BENCH_BIN)
 $(BDIR)/rhenium $(BDIR)/clang $(BDIR)/aa $(BDIR)/gcc $(BDIR)/lto $(IFACE_DIR):
 	@mkdir -p $@
 
-# Separate-TU Rhenium module 1: x8_block_ops (emits .rhi; verified with --minimal-tcb)
+# Separate-TU Rhenium module 1: x8_block_ops (emits .rhi and kernel-only .rhcert)
 $(BDIR)/rhenium/x8_block_ops.stamp: rhenium/x8_block_ops.rhn | $(BDIR)/rhenium $(IFACE_DIR)
-	"$(RHENIUMC)" $(RFLAGS_MIN_TCB) \
+	"$(RHENIUMC)" $(RFLAGS_COMMON) \
 		--emit-interface="$(IFACE_DIR)/bench.x8_block_ops.rhi" \
 		--emit-obj="$(BDIR)/rhenium/x8_block_ops.o" \
 		--emit-ir="$(BDIR)/rhenium/x8_block_ops.ll" \
@@ -110,9 +101,9 @@ $(BDIR)/rhenium/x8_block_ops.stamp: rhenium/x8_block_ops.rhn | $(BDIR)/rhenium $
 $(BDIR)/rhenium/x8_block_ops.o $(BDIR)/rhenium/x8_block_ops.ll $(BDIR)/rhenium/x8_block_ops.rhcert $(IFACE_DIR)/bench.x8_block_ops.rhi: $(BDIR)/rhenium/x8_block_ops.stamp
 	@if [ ! -f "$@" ]; then rm -f "$<" && $(MAKE) "$<"; fi
 
-# Separate-TU Rhenium module 2: x8_block_driver (imports .rhi, no LTO; verified with --minimal-tcb)
+# Separate-TU Rhenium module 2: x8_block_driver (imports .rhi, no LTO; kernel-only .rhcert)
 $(BDIR)/rhenium/x8_block_driver.stamp: rhenium/x8_block_driver.rhn $(IFACE_DIR)/bench.x8_block_ops.rhi | $(BDIR)/rhenium
-	"$(RHENIUMC)" $(RFLAGS_MIN_TCB) -I "$(IFACE_DIR)" \
+	"$(RHENIUMC)" $(RFLAGS_COMMON) -I "$(IFACE_DIR)" \
 		--emit-obj="$(BDIR)/rhenium/x8_block_driver.o" \
 		--emit-ir="$(BDIR)/rhenium/x8_block_driver.ll" \
 		--emit-header="$(BDIR)/rhenium/x8_block_driver.h" \
@@ -124,23 +115,9 @@ $(BDIR)/rhenium/x8_block_driver.stamp: rhenium/x8_block_driver.rhn $(IFACE_DIR)/
 $(BDIR)/rhenium/x8_block_driver.o $(BDIR)/rhenium/x8_block_driver.ll $(BDIR)/rhenium/x8_block_driver.h $(BDIR)/rhenium/x8_block_driver.rhcert: $(BDIR)/rhenium/x8_block_driver.stamp
 	@if [ ! -f "$@" ]; then rm -f "$<" && $(MAKE) "$<"; fi
 
-# rgb24_gray uses the default verifier due to its stride-3 loop invariant.
-$(BDIR)/rhenium/rgb24_gray.stamp: rhenium/rgb24_gray.rhn | $(BDIR)/rhenium
-	"$(RHENIUMC)" $(RFLAGS_COMMON) \
-		--emit-obj="$(BDIR)/rhenium/rgb24_gray.o" \
-		--emit-ir="$(BDIR)/rhenium/rgb24_gray.ll" \
-		--emit-header="$(BDIR)/rhenium/rgb24_gray.h" \
-		--emit-certificate="$(BDIR)/rhenium/rgb24_gray.rhcert" \
-		"$<"
-	"$(OBJCOPY)" --set-section-alignment .text=64 "$(BDIR)/rhenium/rgb24_gray.o"
-	@touch "$@"
-
-$(BDIR)/rhenium/rgb24_gray.o $(BDIR)/rhenium/rgb24_gray.ll $(BDIR)/rhenium/rgb24_gray.h $(BDIR)/rhenium/rgb24_gray.rhcert: $(BDIR)/rhenium/rgb24_gray.stamp
-	@if [ ! -f "$@" ]; then rm -f "$<" && $(MAKE) "$<"; fi
-
-# Remaining single-module Rhenium kernels (verified with --minimal-tcb when supported)
+# Single-module Rhenium kernels (all emit kernel-only .rhcert certificates by default)
 $(BDIR)/rhenium/%.o $(BDIR)/rhenium/%.ll $(BDIR)/rhenium/%.h $(BDIR)/rhenium/%.rhcert: rhenium/%.rhn | $(BDIR)/rhenium
-	"$(RHENIUMC)" $(RFLAGS_MIN_TCB) \
+	"$(RHENIUMC)" $(RFLAGS_COMMON) \
 		--emit-obj="$(BDIR)/rhenium/$*.o" \
 		--emit-ir="$(BDIR)/rhenium/$*.ll" \
 		--emit-header="$(BDIR)/rhenium/$*.h" \
@@ -186,24 +163,18 @@ $(BENCH_BIN): bench_beyond_c.c $(RHN_OBJS) $(CLANG_OBJS) $(CXX_ENUM_OBJ) $(AA_OB
 certificates: $(RHN_CERTS)
 	@for c in $(RHN_CERTS); do \
 		echo "Verifying $$c..."; \
-		"$(RHENIUM_VERIFY_CERT)" "$$c" || exit 1; \
+		out="$$("$(RHENIUM_VERIFY_CERT)" "$$c")" || exit 1; \
+		printf '%s\n' "$$out"; \
+		printf '%s\n' "$$out" | awk ' \
+			/^status: / { st++; if ($$0 == "status: VERIFIED (kernel-only, 0 prover-trusted steps)") ok_st++ } \
+			/^obligations: / { ob++; if ($$0 ~ /^obligations: [0-9]+ \(elementary=[0-9]+ \[[^]]*\], domain_step=0\)$$/) { \
+				s = $$0; sub(/^obligations: /, "", s); n1 = s + 0; \
+				sub(/^[0-9]+ \(elementary=/, "", s); n2 = s + 0; \
+				if (n1 == n2) ok_ob++; \
+			} } \
+			END { exit !(st == 1 && ok_st == 1 && ob == 1 && ok_ob == 1) }' \
+			|| { echo "ERROR: $$c failed strict kernel-only certificate check" >&2; exit 1; }; \
 	done
-	@if [ "$(HAS_MINIMAL_TCB)" = "1" ]; then \
-		echo "Checking --minimal-tcb status (9/10 minimal-TCB, rgb24_gray default verifier):"; \
-		for m in x8_block_ops $(MINIMAL_TCB_MODS); do \
-			"$(RHENIUMC)" --check --no-abort-alloc --minimal-tcb "rhenium/$$m.rhn" >/dev/null || exit 1; \
-			echo "  [MINIMAL-TCB PASS]   rhenium/$$m.rhn"; \
-		done; \
-		"$(RHENIUMC)" --check --no-abort-alloc --minimal-tcb -I "$(IFACE_DIR)" rhenium/x8_block_driver.rhn >/dev/null || exit 1; \
-		echo "  [MINIMAL-TCB PASS]   rhenium/x8_block_driver.rhn"; \
-		"$(RHENIUMC)" --check --no-abort-alloc rhenium/rgb24_gray.rhn >/dev/null || exit 1; \
-		echo "  [DEFAULT-VERIFIER]   rhenium/rgb24_gray.rhn"; \
-	elif [ "$(REQUIRE_MINIMAL_TCB)" = "1" ]; then \
-		echo "ERROR: REQUIRE_MINIMAL_TCB=1 set, but $(RHENIUMC) does not support --minimal-tcb"; \
-		exit 1; \
-	else \
-		echo "Note: $(RHENIUMC) does not advertise --minimal-tcb; verified all 10 .rhcert certificates with $(RHENIUM_VERIFY_CERT)."; \
-	fi
 
 audit: $(BENCH_BIN) $(RHN_IRS) $(CLANG_IRS)
 	python3 audit_experiments.py "$(BDIR)"

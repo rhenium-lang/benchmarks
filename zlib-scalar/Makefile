@@ -131,7 +131,17 @@ endif
 verify: $(RHN_CERTS)
 	@for c in $(RHN_CERTS); do \
 		echo "Verifying $$c..."; \
-		"$(RHENIUM_VERIFY_CERT)" "$$c" || exit 1; \
+		out="$$("$(RHENIUM_VERIFY_CERT)" "$$c")" || exit 1; \
+		printf '%s\n' "$$out"; \
+		printf '%s\n' "$$out" | awk ' \
+			/^status: / { st++; if ($$0 == "status: VERIFIED (kernel-only, 0 prover-trusted steps)") ok_st++ } \
+			/^obligations: / { ob++; if ($$0 ~ /^obligations: [0-9]+ \(elementary=[0-9]+ \[[^]]*\], domain_step=0\)$$/) { \
+				s = $$0; sub(/^obligations: /, "", s); n1 = s + 0; \
+				sub(/^[0-9]+ \(elementary=/, "", s); n2 = s + 0; \
+				if (n1 == n2) ok_ob++; \
+			} } \
+			END { exit !(st == 1 && ok_st == 1 && ob == 1 && ok_ob == 1) }' \
+			|| { echo "ERROR: $$c failed strict kernel-only certificate check" >&2; exit 1; }; \
 	done
 
 $(BUILD_DIR)/bench_zlib_scalar: bench_zlib_scalar.c $(RHN_LIB) $(C_ZLIB_LIB) $(RHN_HEADERS) $(CONFIG_STAMP)
